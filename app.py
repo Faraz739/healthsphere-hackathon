@@ -79,6 +79,12 @@ DEMO_USERS = {
     },
 }
 
+GROQ_MODEL_OPTIONS = [
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-20b",
+    "qwen/qwen3.8-27b",
+]
+
 
 def log_audit(actor_name: str, role: str, action: str, details: str):
     st.session_state.audit_logs.insert(
@@ -192,7 +198,7 @@ def init_state():
         st.session_state.hospital_settings = {
             "hospital_name": "HealthSphere General Hospital",
             "opd_fee_pkr": 1500,
-            "groq_model": "llama-3.3-70b-versatile",
+            "groq_model": "openai/gpt-oss-120b",
         }
 
     if "audit_logs" not in st.session_state:
@@ -229,8 +235,11 @@ def get_groq_api_key() -> str | None:
 def ask_groq_assistant(prompt: str, role: str, context_summary: str) -> str:
     api_key = get_groq_api_key()
     model_name = st.session_state.hospital_settings.get(
-        "groq_model", "llama-3.3-70b-versatile"
+        "groq_model", "openai/gpt-oss-120b"
     )
+    if model_name not in GROQ_MODEL_OPTIONS:
+        model_name = "openai/gpt-oss-120b"
+        st.session_state.hospital_settings["groq_model"] = model_name
 
     role_instructions = {
         "Admin": "You are HealthSphere's Hospital Operations & Governance AI. Help summarize operational metrics, RBAC rules, and workflow improvements concisely.",
@@ -406,11 +415,15 @@ def admin_dashboard(user: dict):
                 step=100,
                 value=int(st.session_state.hospital_settings["opd_fee_pkr"]),
             )
-            groq_model = st.selectbox(
-                "Groq Model",
-                ["llama-3.3-70b-versatile", "openai/gpt-oss-20b"],
-                index=0,
+            current_model = st.session_state.hospital_settings.get(
+                "groq_model", "openai/gpt-oss-120b"
             )
+            default_idx = (
+                GROQ_MODEL_OPTIONS.index(current_model)
+                if current_model in GROQ_MODEL_OPTIONS
+                else 0
+            )
+            groq_model = st.selectbox("Groq Model", GROQ_MODEL_OPTIONS, index=default_idx)
             save_settings = st.form_submit_button("Update Settings", type="primary")
 
         if save_settings:
